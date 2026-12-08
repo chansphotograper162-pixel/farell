@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun pengguna aplikasi administrasi sekolah.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 64 },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 160 },
+        "roleCode": { "type": "string", "enum": ["admin", "kepala_sekolah", "guru", "guru_mapel", "staf"] },
+        "assignedClassIds": { "type": "array" },
+        "assignedSubjectIds": { "type": "array" },
+        "teacherStaffId": { "type": "number" },
+        "isActive": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "username", "fullName", "roleCode", "isActive"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Registrasi UID admin untuk validasi otorisasi.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email"]
+    },
+    "SchoolStaffMember": {
+      "title": "SchoolStaffMember",
+      "description": "Registrasi UID staf/guru aktif sekolah.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "roleCode": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "roleCode"]
+    },
+    "SchoolSetting": {
+      "title": "SchoolSetting",
+      "description": "Pengaturan identitas sekolah, NPSN, kop surat, kepala sekolah, dan kebijakan login.",
+      "type": "object",
+      "properties": {
+        "settingKey": { "type": "string", "maxLength": 100 },
+        "settingValue": { "type": "string", "maxLength": 100000 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["settingKey", "settingValue"]
+    },
+    "TeacherStaff": {
+      "title": "TeacherStaff",
+      "description": "Data induk guru kelas, guru mata pelajaran, kepala sekolah, dan tenaga kependidikan.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "nip": { "type": "string", "maxLength": 64 },
+        "nuptk": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "enum": ["kepala_sekolah", "guru_kelas", "guru_mapel", "tendik"] },
+        "employmentStatus": { "type": "string", "maxLength": 64 },
+        "subjectIds": { "type": "array" },
+        "assignedClassIds": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "isActive": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "fullName", "category", "isActive"]
+    },
+    "SubjectTeacherMeeting": {
+      "title": "SubjectTeacherMeeting",
+      "description": "Catatan pertemuan mengajar guru mata pelajaran (lintas kelas, tanggal fleksibel, JP, status, riwayat).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "teacherId": { "type": "number" },
+        "teacherName": { "type": "string", "maxLength": 160 },
+        "teacherNip": { "type": "string", "maxLength": 64 },
+        "subjectId": { "type": "number" },
+        "subjectName": { "type": "string", "maxLength": 160 },
+        "classId": { "type": "number" },
+        "className": { "type": "string", "maxLength": 64 },
+        "academicYearId": { "type": "number" },
+        "semester": { "type": "string", "enum": ["Ganjil", "Genap"] },
+        "sessionDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "month": { "type": "number" },
+        "year": { "type": "number" },
+        "dayName": { "type": "string", "maxLength": 32 },
+        "teachingHour": { "type": "string", "maxLength": 32 },
+        "jpCount": { "type": "number" },
+        "startTime": { "type": "string", "maxLength": 16 },
+        "endTime": { "type": "string", "maxLength": 16 },
+        "status": { "type": "string", "enum": ["Hadir", "Sakit", "Izin", "Alpa", "Dinas/Tugas", "Digantikan Guru Lain"] },
+        "substituteTeacherName": { "type": "string", "maxLength": 160 },
+        "substituteTeacherNip": { "type": "string", "maxLength": 64 },
+        "isPlannedOnly": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdByName": { "type": "string", "maxLength": 160 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByName": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "teacherId", "subjectId", "classId", "sessionDate", "dayName", "teachingHour", "jpCount", "status", "createdByUid"]
+    },
+    "SignatureSetting": {
+      "title": "SignatureSetting",
+      "description": "Pengaturan tanda tangan terpisah untuk Absensi Harian Siswa/Wali Kelas dan Absensi Guru Mata Pelajaran.",
+      "type": "object",
+      "properties": {
+        "docScope": { "type": "string", "enum": ["daily_student", "subject_teacher"] },
+        "mode": { "type": "string", "enum": ["auto", "manual", "custom"] },
+        "headmasterPosition": { "type": "string", "enum": ["left", "right"] },
+        "teacherPosition": { "type": "string", "enum": ["left", "right"] },
+        "cityDateText": { "type": "string", "maxLength": 120 },
+        "headmasterName": { "type": "string", "maxLength": 160 },
+        "headmasterNip": { "type": "string", "maxLength": 64 },
+        "headmasterTitle": { "type": "string", "maxLength": 160 },
+        "teacherName": { "type": "string", "maxLength": 160 },
+        "teacherNip": { "type": "string", "maxLength": 64 },
+        "teacherTitle": { "type": "string", "maxLength": 160 },
+        "signatureHeightPx": { "type": "number" },
+        "sectionGapPx": { "type": "number" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["docScope", "mode"]
+    },
+    "PrintTemplateSetting": {
+      "title": "PrintTemplateSetting",
+      "description": "Pengaturan ukuran kertas (A4, F4, Custom), orientasi (Portrait/Landscape), margin, font, kolom, dan template cetak.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "scopeKey": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "maxLength": 128 },
+        "paperSize": { "type": "string", "enum": ["A4", "F4", "Custom"] },
+        "orientation": { "type": "string", "enum": ["portrait", "landscape"] },
+        "customWidthMm": { "type": "number" },
+        "customHeightMm": { "type": "number" },
+        "marginTopMm": { "type": "number" },
+        "marginBottomMm": { "type": "number" },
+        "marginLeftMm": { "type": "number" },
+        "marginRightMm": { "type": "number" },
+        "fontFamily": { "type": "string", "maxLength": 64 },
+        "fontSizePt": { "type": "number" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "scopeKey", "paperSize", "orientation"]
+    },
+    "PrivateDraft": {
+      "title": "PrivateDraft",
+      "description": "Folder dan catatan draft pribadi terisolasi per pemilik akun.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 200 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "ownerUid", "title"]
+    },
+    "SchoolRecordDoc": {
+      "title": "SchoolRecordDoc",
+      "description": "Dokumen operasional sekolah (siswa, kelas, tahun ajaran, absensi harian, mapel, surat, arsip, leger, log, backup).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Data akun pengguna sekolah dengan isolasi PII."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Daftar UID administrator."
+    },
+    "/school_staff/{userId}": {
+      "schema": { "$ref": "#/entities/SchoolStaffMember" },
+      "description": "Daftar UID guru & staf aktif."
+    },
+    "/school_settings/{settingKey}": {
+      "schema": { "$ref": "#/entities/SchoolSetting" },
+      "description": "Pengaturan identitas dan kebijakan sekolah."
+    },
+    "/academic_years/{ayId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Tahun pelajaran sekolah."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Rombongan belajar dan wali kelas."
+    },
+    "/teachers_staff/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherStaff" },
+      "description": "Data induk guru mata pelajaran, guru kelas, dan tendik."
+    },
+    "/subjects/{subjectId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Daftar mata pelajaran sekolah."
+    },
+    "/teacher_subject_assignments/{assignId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Penugasan guru mapel ke kelas dan mata pelajaran."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Data induk peserta didik."
+    },
+    "/attendance_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Sesi absensi harian siswa & wali kelas."
+    },
+    "/subject_teacher_meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/SubjectTeacherMeeting" },
+      "description": "Catatan pertemuan mengajar guru mata pelajaran."
+    },
+    "/subject_attendance_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Absensi siswa per pertemuan mata pelajaran."
+    },
+    "/custom_attendance_templates/{tplId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Template daftar hadir khusus."
+    },
+    "/custom_attendance_sheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Dokumen daftar hadir khusus."
+    },
+    "/school_holidays/{holidayId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Kalender libur sekolah."
+    },
+    "/archives/{archiveId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Arsip digital dokumen sekolah."
+    },
+    "/incoming_letters/{letterId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Agenda surat masuk."
+    },
+    "/outgoing_letters/{letterId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Agenda dan draf surat keluar."
+    },
+    "/letter_templates/{tplId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Template surat resmi sekolah."
+    },
+    "/letterheads/{lhId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Konfigurasi kop surat."
+    },
+    "/leger_sheets/{sheetId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Leger nilai rapor siswa."
+    },
+    "/private_draft_folders/{folderId}": {
+      "schema": { "$ref": "#/entities/PrivateDraft" },
+      "description": "Folder draft pribadi pengguna."
+    },
+    "/private_draft_files/{fileId}": {
+      "schema": { "$ref": "#/entities/PrivateDraft" },
+      "description": "Catatan/berkas draft pribadi pengguna."
+    },
+    "/signature_settings/{docScope}": {
+      "schema": { "$ref": "#/entities/SignatureSetting" },
+      "description": "Pengaturan tanda tangan terpisah per jenis dokumen."
+    },
+    "/print_templates/{templateId}": {
+      "schema": { "$ref": "#/entities/PrintTemplateSetting" },
+      "description": "Pengaturan ukuran kertas, orientasi, margin, dan template cetak."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Riwayat aktivitas administrasi sekolah."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/SchoolRecordDoc" },
+      "description": "Metadata cadangan database sekolah."
+    }
+  }
+}

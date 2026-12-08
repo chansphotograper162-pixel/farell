@@ -1,0 +1,425 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() && request.auth.token.email == 'chansphotograper162@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isSchoolStaff() {
+      return isAdmin() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/school_staff/$(request.auth.uid)));
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'username', 'fullName', 'roleCode', 'isActive']) &&
+        data.keys().hasOnly([
+          'uid', 'username', 'fullName', 'email', 'roleCode',
+          'assignedClassIds', 'assignedSubjectIds', 'teacherStaffId',
+          'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.username is string && data.username.size() >= 1 && data.username.size() <= 64 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        data.roleCode in ['admin', 'kepala_sekolah', 'guru', 'guru_mapel', 'staf'] &&
+        (!('assignedClassIds' in data) || (data.assignedClassIds is list && data.assignedClassIds.size() <= 100)) &&
+        (!('assignedSubjectIds' in data) || (data.assignedSubjectIds is list && data.assignedSubjectIds.size() <= 100)) &&
+        data.isActive is number;
+    }
+
+    function isValidAdminMember(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+        data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160;
+    }
+
+    function isValidSchoolStaffMember(data) {
+      return data.keys().hasAll(['uid', 'email', 'roleCode']) &&
+        data.keys().hasOnly(['uid', 'email', 'roleCode', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.roleCode is string && data.roleCode.size() <= 64;
+    }
+
+    function isValidSchoolSetting(data) {
+      return data.keys().hasAll(['settingKey', 'settingValue']) &&
+        data.keys().hasOnly(['settingKey', 'settingValue', 'updatedByUid', 'updatedAt']) &&
+        data.settingKey is string && data.settingKey.size() >= 1 && data.settingKey.size() <= 100 &&
+        data.settingValue is string && data.settingValue.size() <= 500000;
+    }
+
+    function isValidTeacherStaff(data) {
+      return data.keys().hasAll(['id', 'fullName', 'category', 'isActive']) &&
+        data.keys().hasOnly([
+          'id', 'fullName', 'nip', 'nuptk', 'nrk', 'category', 'position',
+          'employmentStatus', 'subjectIds', 'assignedClassIds', 'notes',
+          'email', 'phone', 'userId', 'isActive', 'createdAt', 'updatedAt', 'updatedByUid'
+        ]) &&
+        data.id is number &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160 &&
+        data.category in ['kepala_sekolah', 'guru_kelas', 'guru_mapel', 'tendik'] &&
+        (!('nip' in data) || data.nip == null || (data.nip is string && data.nip.size() <= 64)) &&
+        (!('nuptk' in data) || data.nuptk == null || (data.nuptk is string && data.nuptk.size() <= 64)) &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('subjectIds' in data) || (data.subjectIds is list && data.subjectIds.size() <= 50)) &&
+        (!('assignedClassIds' in data) || (data.assignedClassIds is list && data.assignedClassIds.size() <= 100)) &&
+        data.isActive is number;
+    }
+
+    function isValidSubjectTeacherMeeting(data) {
+      return data.keys().hasAll([
+          'id', 'teacherId', 'subjectId', 'classId', 'sessionDate',
+          'dayName', 'teachingHour', 'jpCount', 'status', 'createdByUid'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'teacherId', 'teacherName', 'teacherNip',
+          'subjectId', 'subjectName', 'classId', 'className',
+          'academicYearId', 'semester', 'sessionDate', 'month', 'year',
+          'dayName', 'teachingHour', 'jpCount', 'startTime', 'endTime',
+          'status', 'substituteTeacherName', 'substituteTeacherNip',
+          'isPlannedOnly', 'notes', 'editHistory',
+          'createdByUid', 'createdByName', 'updatedByUid', 'updatedByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.id is number &&
+        data.teacherId is number &&
+        data.subjectId is number &&
+        data.classId is number &&
+        data.sessionDate is string && data.sessionDate.size() == 10 && data.sessionDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.dayName is string && data.dayName.size() >= 1 && data.dayName.size() <= 32 &&
+        data.teachingHour is string && data.teachingHour.size() >= 1 && data.teachingHour.size() <= 32 &&
+        data.jpCount is number && data.jpCount >= 1 && data.jpCount <= 24 &&
+        data.status in ['Hadir', 'Sakit', 'Izin', 'Alpa', 'Dinas/Tugas', 'Digantikan Guru Lain'] &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 1000)) &&
+        (!('substituteTeacherName' in data) || data.substituteTeacherName == null || (data.substituteTeacherName is string && data.substituteTeacherName.size() <= 160)) &&
+        (!('editHistory' in data) || (data.editHistory is list && data.editHistory.size() <= 100)) &&
+        data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128;
+    }
+
+    function isValidSignatureSetting(data) {
+      return data.keys().hasAll(['docScope', 'mode']) &&
+        data.keys().hasOnly([
+          'docScope', 'mode', 'headmasterPosition', 'teacherPosition',
+          'cityDateText', 'headmasterName', 'headmasterNip', 'headmasterTitle',
+          'teacherName', 'teacherNip', 'teacherTitle',
+          'showHeadmasterName', 'showHeadmasterNip', 'showHeadmasterTitle',
+          'showHeadmasterSignature', 'showSchoolStamp',
+          'showTeacherName', 'showTeacherNip', 'showTeacherTitle', 'showTeacherSignature',
+          'headmasterSignatureDataUrl', 'teacherSignatureDataUrl', 'stampDataUrl',
+          'signatureHeightPx', 'signatureSizePx', 'sectionGapPx', 'layoutStyle',
+          'updatedByUid', 'updatedAt'
+        ]) &&
+        data.docScope in ['daily_student', 'subject_teacher'] &&
+        data.mode in ['auto', 'manual', 'custom'] &&
+        (!('headmasterName' in data) || (data.headmasterName is string && data.headmasterName.size() <= 160)) &&
+        (!('teacherName' in data) || (data.teacherName is string && data.teacherName.size() <= 160)) &&
+        (!('headmasterSignatureDataUrl' in data) || (data.headmasterSignatureDataUrl is string && data.headmasterSignatureDataUrl.size() <= 400000)) &&
+        (!('teacherSignatureDataUrl' in data) || (data.teacherSignatureDataUrl is string && data.teacherSignatureDataUrl.size() <= 400000)) &&
+        (!('stampDataUrl' in data) || (data.stampDataUrl is string && data.stampDataUrl.size() <= 400000));
+    }
+
+    function isValidPrintTemplate(data) {
+      return data.keys().hasAll(['id', 'scopeKey', 'paperSize', 'orientation']) &&
+        data.keys().hasOnly([
+          'id', 'scopeKey', 'name', 'isDefault', 'paperSize', 'orientation',
+          'customWidthMm', 'customHeightMm', 'f4WidthMm', 'f4HeightMm', 'unit',
+          'marginTopMm', 'marginBottomMm', 'marginLeftMm', 'marginRightMm',
+          'fontFamily', 'fontSizePt', 'lineHeight', 'rowHeightPx', 'scalePercent',
+          'titleAlign', 'tableAlign', 'signaturePosition', 'signatureSpacingPx',
+          'visibleColumns', 'columnWidths', 'repeatHeader', 'fitOnePage',
+          'showTotals', 'showSignatures', 'showHolidaysGray', 'updatedByUid', 'updatedAt'
+        ]) &&
+        data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+        data.scopeKey is string && data.scopeKey.size() >= 1 && data.scopeKey.size() <= 64 &&
+        data.paperSize in ['A4', 'F4', 'Custom'] &&
+        data.orientation in ['portrait', 'landscape'];
+    }
+
+    function isValidPrivateDraft(data) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title']) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'ownerName', 'folderId', 'parentId', 'title', 'name',
+          'category', 'color', 'itemType', 'fileName', 'mimeType', 'fileSize',
+          'notes', 'noteContent', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is number &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200;
+    }
+
+    function isValidSchoolRecordDoc(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.updatedAt is string && data.updatedAt.size() >= 1 && data.updatedAt.size() <= 64;
+    }
+
+    // Users & RBAC
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.uid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(userId) && isValidUserAccount(incoming()) &&
+        (isAdmin() || (request.auth.uid == userId && incoming().uid == request.auth.uid && incoming().roleCode != 'admin'));
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        (isAdmin() || (request.auth.uid == userId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'updatedAt']) &&
+          incoming().roleCode == existing().roleCode));
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminMember(incoming());
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /school_staff/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(userId) && isValidSchoolStaffMember(incoming());
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /school_settings/{settingKey} {
+      allow get: if isSchoolStaff() && isValidId(settingKey);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(settingKey) && isValidSchoolSetting(incoming());
+      allow delete: if isAdmin() && isValidId(settingKey);
+    }
+
+    match /teachers_staff/{teacherId} {
+      allow get: if isSchoolStaff() && isValidId(teacherId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(teacherId) && isValidTeacherStaff(incoming());
+      allow delete: if isAdmin() && isValidId(teacherId);
+    }
+
+    match /subject_teacher_meetings/{meetingId} {
+      allow get: if isSchoolStaff() && isValidId(meetingId);
+      allow list: if isSchoolStaff();
+      allow create: if isSchoolStaff() && isValidId(meetingId) &&
+        isValidSubjectTeacherMeeting(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().updatedByUid == request.auth.uid;
+      allow update: if isSchoolStaff() && isValidId(meetingId) &&
+        isValidSubjectTeacherMeeting(incoming()) &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        (isAdmin() || (
+          incoming().updatedByUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'teacherId', 'teacherName', 'teacherNip',
+            'subjectId', 'subjectName', 'classId', 'className',
+            'academicYearId', 'semester', 'sessionDate', 'month', 'year',
+            'dayName', 'teachingHour', 'jpCount', 'startTime', 'endTime',
+            'status', 'substituteTeacherName', 'substituteTeacherNip',
+            'isPlannedOnly', 'notes', 'editHistory',
+            'updatedByUid', 'updatedByName', 'updatedAt'
+          ])
+        ));
+      allow delete: if isSchoolStaff() && isValidId(meetingId) &&
+        (isAdmin() || existing().createdByUid == request.auth.uid);
+    }
+
+    match /signature_settings/{docScope} {
+      allow get: if isSchoolStaff() && isValidId(docScope);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docScope) &&
+        isValidSignatureSetting(incoming()) &&
+        incoming().updatedByUid == request.auth.uid;
+      allow delete: if isAdmin() && isValidId(docScope);
+    }
+
+    match /print_templates/{templateId} {
+      allow get: if isSchoolStaff() && isValidId(templateId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(templateId) &&
+        isValidPrintTemplate(incoming()) &&
+        incoming().updatedByUid == request.auth.uid;
+      allow delete: if isAdmin() && isValidId(templateId);
+    }
+
+    match /private_draft_folders/{folderId} {
+      allow get: if isSignedIn() && isValidId(folderId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(folderId) && isValidPrivateDraft(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(folderId) && isValidPrivateDraft(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'name', 'category', 'color', 'parentId', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(folderId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /private_draft_files/{fileId} {
+      allow get: if isSignedIn() && isValidId(fileId) && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(fileId) && isValidPrivateDraft(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(fileId) && isValidPrivateDraft(incoming()) &&
+        existing().ownerUid == request.auth.uid &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'folderId', 'notes', 'noteContent', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(fileId) && existing().ownerUid == request.auth.uid;
+    }
+
+    // Operational School Collections
+    match /academic_years/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /classes/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /subjects/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /teacher_subject_assignments/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /students/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /attendance_sessions/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /subject_attendance_sessions/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /custom_attendance_templates/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /custom_attendance_sheets/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /school_holidays/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /archives/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /incoming_letters/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /outgoing_letters/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isSchoolStaff() && isValidId(docId);
+    }
+
+    match /letter_templates/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /letterheads/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /leger_sheets/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create, update: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /activity_logs/{docId} {
+      allow get: if isSchoolStaff() && isValidId(docId);
+      allow list: if isSchoolStaff();
+      allow create: if isSchoolStaff() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow update, delete: if false;
+    }
+
+    match /backups/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(docId) && isValidSchoolRecordDoc(incoming());
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+  }
+}
